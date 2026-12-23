@@ -49,8 +49,9 @@ complex models that might take significant time to complete.
 - Deno 2.9 or higher (CI pins `v2.9.5`)
 - Make
 - pre-commit
-- pnpm 11 or higher, for local dependency audits (`make audit`) and lockfile
-  refresh (`make lockfile-sync`)
+- Node.js 22 or higher (CI uses 24)
+- pnpm 11 or higher, to install dependencies and run the Next.js build and
+  development server
 
 ## Installation
 
@@ -67,11 +68,12 @@ cd TimeSeries_Frontend
 
 ```bash
 # For macOS
-brew install deno pre-commit pnpm
+brew install deno node pre-commit pnpm
 ```
 
-For other platforms, install Deno from https://deno.com/, pre-commit from
-https://pre-commit.com/, and pnpm from https://pnpm.io/.
+For other platforms, install Deno from https://deno.com/, Node.js from
+https://nodejs.org/, pre-commit from https://pre-commit.com/, and pnpm from
+https://pnpm.io/.
 
 3. Run the setup command:
 
@@ -88,13 +90,13 @@ git clone https://github.com/your-username/TimeSeries_Frontend.git
 cd TimeSeries_Frontend
 ```
 
-2. Install Deno and pre-commit (if not already installed):
+2. Install Deno, Node.js, pnpm and pre-commit (if not already installed):
 
 ```bash
 # For macOS
-brew install deno pre-commit
+brew install deno node pre-commit pnpm
 
-# For Linux
+# For Linux (install Node.js from https://nodejs.org/ and pnpm from https://pnpm.io/)
 curl -fsSL https://deno.land/x/install/install.sh | sh
 python -m pip install pre-commit
 ```
@@ -157,7 +159,8 @@ Build the application for production:
 make build
 ```
 
-Start the production server:
+Serve the built static site from `src/out` at http://localhost:3000 (run
+`make build` first):
 
 ```bash
 make start
@@ -233,7 +236,8 @@ make test
 
 ## Technology Stack
 
-- Deno 2.9 as the runtime
+- Deno 2.9 for linting, formatting and tests
+- Node.js and pnpm for the Next.js build and development server
 - Next.js 15
 - React 19
 - Tailwind CSS

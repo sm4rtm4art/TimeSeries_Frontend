@@ -68,8 +68,8 @@ Local environment enables debug mode by default, which provides:
 
 ### 3. Hot Reloading
 
-Changes to files are immediately reflected in the browser thanks to Deno's watch
-mode.
+Changes to files are immediately reflected in the browser thanks to Next.js Fast
+Refresh.
 
 ## Environment Variables
 
@@ -91,12 +91,13 @@ Here are the key environment variables used in local mode:
 
    - Make sure Deno is installed: `deno --version`
    - If not installed, install Deno first: https://deno.com/
-   - After Deno and pre-commit are installed, run `make setup`
+   - After Deno, Node.js, pnpm and pre-commit are installed, run `make setup`
 
 2. **Permission Errors**
 
-   - Deno requires explicit permissions
-   - The task commands already include necessary permissions
+   - Deno requires explicit permissions for the test tasks, which already
+     include them
+   - The build and development tasks run on Node.js and need no Deno permissions
 
 3. **Environment Not Loading**
    - Check if .env.local exists

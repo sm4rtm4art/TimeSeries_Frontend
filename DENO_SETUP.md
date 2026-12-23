@@ -61,15 +61,16 @@ git clone https://github.com/your-username/TimeSeries_Frontend.git
 cd TimeSeries_Frontend
 ```
 
-2. Cache dependencies:
+2. Install dependencies and pre-commit hooks. This also needs Node.js, pnpm and
+   pre-commit, as listed in the [README](README.md#requirements):
 
 ```bash
-deno cache --reload import_map.json
+make setup
 ```
 
 ## Running the Project
 
-Start the development server:
+Start the development server. The task runs Next.js through pnpm:
 
 ```bash
 deno task dev

@@ -2,11 +2,11 @@
 
 help:
 	@echo "Available targets:"
-	@echo "  make setup        Cache deps and install pre-commit hooks"
+	@echo "  make setup        Install deps and pre-commit hooks"
 	@echo "  make dev          Start development server"
 	@echo "  make dev-local    Start local mock-data development server"
 	@echo "  make build        Build application"
-	@echo "  make start        Start production server"
+	@echo "  make start        Serve the built static site from src/out"
 	@echo "  make fmt          Format code with Deno"
 	@echo "  make fmt-check    Check formatting with Deno"
 	@echo "  make lint         Run Deno linter"
@@ -20,8 +20,9 @@ help:
 
 setup:
 	@command -v deno >/dev/null 2>&1 || { echo "Deno 2.0+ is required. Install it first: https://deno.com/"; exit 1; }
+	@command -v pnpm >/dev/null 2>&1 || { echo "pnpm 11+ is required. Install it first: https://pnpm.io/"; exit 1; }
 	@command -v pre-commit >/dev/null 2>&1 || { echo "pre-commit is required. Install it first: https://pre-commit.com/"; exit 1; }
-	deno task cache-deps
+	cd src && pnpm install --frozen-lockfile
 	pre-commit install --install-hooks
 
 dev:

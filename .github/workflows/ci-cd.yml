@@ -116,59 +116,27 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
         with:
-          deno-version: v2.9.5
+          version: 11.9.0
+          run_install: false
 
-      - name: Install npm dependencies
-        run: |
-          deno task cache-deps
-          # Cache all dependencies from import_map.json
-          cd src && deno cache --node-modules-dir=auto $(cat ../import_map.json | grep "npm:" | sed 's/.*"npm:/npm:/g' | sed 's/".*//g' | tr '\n' ' ')
-          echo "Node modules directory:"
-          ls -la node_modules || echo "No node_modules directory found"
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
+
+      - name: Install Dependencies
+        run: cd src && pnpm install --frozen-lockfile
 
       - name: Build Static Site
-        run: |
-          deno task build
-          # Next.js typically outputs to '.next', 'out', or 'dist' directory
-          echo "Build output directories:"
-          ls -la
-          ls -la src || echo "No src directory after build"
-          ls -la src/out || echo "No src/out directory after build"
-          ls -la src/.next || echo "No src/.next directory after build"
-          ls -la dist || echo "No dist directory after build"
-
-      - name: Create Fallback Static Site if needed
-        run: |
-          # If no build output is found, create a simple static site
-          if [ ! -d "src/out" ] && [ ! -d "dist" ] && [ ! -d "src/.next" ]; then
-            echo "Creating fallback static site"
-            mkdir -p dist
-            echo "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>TimeSeries Frontend</title></head><body><h1>TimeSeries Frontend</h1><p>This site is currently under construction.</p></body></html>" > dist/index.html
-            touch dist/.nojekyll
-          fi
+        run: cd src && pnpm run build
 
       - name: Check Build Output
-        run: |
-          # Determine the correct build output path
-          if [ -d "src/out" ]; then
-            echo "Using src/out as build output directory"
-            mkdir -p dist
-            cp -r src/out/* dist/
-          elif [ -d "dist" ]; then
-            echo "Using existing dist directory"
-          elif [ -d "src/.next" ]; then
-            echo "Using src/.next as build output directory"
-            mkdir -p dist
-            cp -r src/.next/* dist/
-          else
-            echo "No build output directory found"
-            exit 1
-          fi
-          echo "Final build contents:"
-          ls -la dist
+        run: test -f src/out/index.html
 
   build-and-deploy:
     name: Build and Deploy
@@ -183,59 +151,27 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
         with:
-          deno-version: v2.9.5
+          version: 11.9.0
+          run_install: false
 
-      - name: Install npm dependencies
-        run: |
-          deno task cache-deps
-          # Cache all dependencies from import_map.json
-          cd src && deno cache --node-modules-dir=auto $(cat ../import_map.json | grep "npm:" | sed 's/.*"npm:/npm:/g' | sed 's/".*//g' | tr '\n' ' ')
-          echo "Node modules directory:"
-          ls -la node_modules || echo "No node_modules directory found"
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
+
+      - name: Install Dependencies
+        run: cd src && pnpm install --frozen-lockfile
 
       - name: Build Static Site
-        run: |
-          deno task build
-          # Next.js typically outputs to '.next', 'out', or 'dist' directory
-          echo "Build output directories:"
-          ls -la
-          ls -la src || echo "No src directory after build"
-          ls -la src/out || echo "No src/out directory after build"
-          ls -la src/.next || echo "No src/.next directory after build"
-          ls -la dist || echo "No dist directory after build"
-
-      - name: Create Fallback Static Site if needed
-        run: |
-          # If no build output is found, create a simple static site
-          if [ ! -d "src/out" ] && [ ! -d "dist" ] && [ ! -d "src/.next" ]; then
-            echo "Creating fallback static site"
-            mkdir -p dist
-            echo "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>TimeSeries Frontend</title></head><body><h1>TimeSeries Frontend</h1><p>This site is currently under construction.</p></body></html>" > dist/index.html
-            touch dist/.nojekyll
-          fi
+        run: cd src && pnpm run build
 
       - name: Check Build Output
-        run: |
-          # Determine the correct build output path
-          if [ -d "src/out" ]; then
-            echo "Using src/out as build output directory"
-            mkdir -p dist
-            cp -r src/out/* dist/
-          elif [ -d "dist" ]; then
-            echo "Using existing dist directory"
-          elif [ -d "src/.next" ]; then
-            echo "Using src/.next as build output directory"
-            mkdir -p dist
-            cp -r src/.next/* dist/
-          else
-            echo "No build output directory found"
-            exit 1
-          fi
-          echo "Final build contents:"
-          ls -la dist
+        run: test -f src/out/index.html
 
       - name: Setup GitHub Pages
         id: pages
@@ -244,7 +180,7 @@ jobs:
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: src/out
 
       - name: Deploy to GitHub Pages
         id: deployment

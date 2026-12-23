@@ -24,17 +24,10 @@ resulting in errors like:
 
 **Solution:**
 
-- Created custom declaration files:
-
-  - `src/types/jsx.d.ts` - Defines JSX intrinsic elements
-  - `src/types/jsx-runtime.d.ts` - Provides declarations for react/jsx-runtime
-
-- Added reference directives to components:
-
-  ```typescript
-  /// <reference path="../types/jsx.d.ts" />
-  /// <reference path="../types/jsx-runtime.d.ts" />
-  ```
+- React types come from the official `@types/react` package, configured under
+  `compilerOptions.types` in `deno.json`. Do not add hand-written JSX or library
+  declarations in `src/types/`: they override the official types and hide real
+  errors.
 
 - Updated the import map to include JSX runtime modules:
 

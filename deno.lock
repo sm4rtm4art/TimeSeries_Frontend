@@ -469,11 +469,9 @@
       "npm:lucide-react@*",
       "npm:next-themes@*",
       "npm:next@*",
-      "npm:react-day-picker@*",
       "npm:react-dom@*",
       "npm:react@*",
       "npm:recharts@*",
-      "npm:sonner@*",
       "npm:tailwind-merge@*",
       "npm:tailwindcss-animate@*"
     ]

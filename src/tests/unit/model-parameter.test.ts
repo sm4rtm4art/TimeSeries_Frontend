@@ -1,5 +1,4 @@
-// Model Parameter Tests - Using TypeScript
-console.log("Running Model Parameter Tests...");
+/// <reference lib="deno.ns" />
 
 import { assert, assertEquals } from "../test-utils.ts";
 
@@ -127,9 +126,7 @@ function validateParameter(parameter: TestParameter): boolean {
   return true;
 }
 
-// Run the tests
-try {
-  console.log("Test: Create Number Parameter");
+Deno.test("ModelParameter - Create Number Parameter", () => {
   const numberParam = createParameter(
     "num-param",
     "Number Parameter",
@@ -142,9 +139,9 @@ try {
     "number",
     "Default value should be a number",
   );
-  console.log("✅ Passed: Number Parameter test");
+});
 
-  console.log("Test: Create Boolean Parameter");
+Deno.test("ModelParameter - Create Boolean Parameter", () => {
   const boolParam = createParameter(
     "bool-param",
     "Boolean Parameter",
@@ -157,9 +154,9 @@ try {
     "boolean",
     "Default value should be a boolean",
   );
-  console.log("✅ Passed: Boolean Parameter test");
+});
 
-  console.log("Test: Create Select Parameter");
+Deno.test("ModelParameter - Create Select Parameter", () => {
   const selectParam = createParameter(
     "select-param",
     "Select Parameter",
@@ -179,9 +176,9 @@ try {
     2,
     "Options array should have 2 items",
   );
-  console.log("✅ Passed: Select Parameter test");
+});
 
-  console.log("Test: Create Slider Parameter");
+Deno.test("ModelParameter - Create Slider Parameter", () => {
   const sliderParam = createParameter(
     "slider-param",
     "Slider Parameter",
@@ -196,10 +193,10 @@ try {
   assertEquals(sliderParam.type, "slider", "Parameter type should be slider");
   assertEquals(sliderParam.min, 10, "Min value should be 10");
   assertEquals(sliderParam.max, 90, "Max value should be 90");
-  console.log("✅ Passed: Slider Parameter test");
+});
 
-  console.log("Test: Parameter Validation - Default Outside Range");
-  let invalidParam = createParameter(
+Deno.test("ModelParameter - Default Outside Range", () => {
+  const invalidParam = createParameter(
     "invalid-param",
     "Invalid Parameter",
     "number",
@@ -224,10 +221,10 @@ try {
     validationFailed,
     "Validation should fail for default value outside range",
   );
-  console.log("✅ Passed: Default Outside Range test");
+});
 
-  console.log("Test: Parameter Validation - Wrong Type");
-  invalidParam = createParameter(
+Deno.test("ModelParameter - Wrong Default Type", () => {
+  const invalidParam = createParameter(
     "invalid-param",
     "Invalid Parameter",
     "boolean",
@@ -235,7 +232,7 @@ try {
       defaultValue: "not a boolean",
     },
   );
-  validationFailed = false;
+  let validationFailed = false;
   try {
     validateParameter(invalidParam);
   } catch (error: unknown) {
@@ -249,13 +246,4 @@ try {
     validationFailed,
     "Validation should fail for wrong default value type",
   );
-  console.log("✅ Passed: Wrong Type test");
-
-  console.log("✅ All Model Parameter tests passed!");
-} catch (error: unknown) {
-  if (error instanceof Error) {
-    console.error("❌ Test failed:", error.message);
-  } else {
-    console.error("❌ Test failed with unknown error:", error);
-  }
-}
+});

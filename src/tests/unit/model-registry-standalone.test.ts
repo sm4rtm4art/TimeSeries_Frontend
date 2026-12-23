@@ -1,5 +1,4 @@
-// Simple Model Registry Tests
-console.log("Running Model Registry Tests...");
+/// <reference lib="deno.ns" />
 
 import { ModelDefinition } from "../../types/models.ts";
 // Import necessary assertions from test-utils
@@ -68,15 +67,13 @@ function createTestModel(
   };
 }
 
-// Run tests
-try {
-  console.log("Test: MockModelRegistry Singleton Pattern");
+Deno.test("MockModelRegistry - Singleton Pattern", () => {
   const registry1 = MockModelRegistry.getInstance();
   const registry2 = MockModelRegistry.getInstance();
   assert(registry1 === registry2, "Registry should be a singleton");
-  console.log("✅ Passed: Singleton test");
+});
 
-  console.log("Test: Register and Get Model");
+Deno.test("MockModelRegistry - Register and Get Model", () => {
   const registry = MockModelRegistry.getInstance();
   const testModel = createTestModel("standalone-test-model");
   registry.registerModel(testModel);
@@ -91,17 +88,21 @@ try {
     testModel.name,
     "Model names should match",
   );
-  console.log("✅ Passed: Register and Get Model test");
+});
 
-  console.log("Test: Register Duplicate Model");
+Deno.test("MockModelRegistry - Register Duplicate Model", () => {
+  const registry = MockModelRegistry.getInstance();
+  const testModel = createTestModel("standalone-duplicate-model");
+  registry.registerModel(testModel);
   assertThrows(
     () => registry.registerModel(testModel), // Use the same testModel
     undefined, // No specific error type check needed here for simplicity
-    "Model with ID standalone-test-model already exists",
+    "Model with ID standalone-duplicate-model already exists",
   );
-  console.log("✅ Passed: Register Duplicate Model test");
+});
 
-  console.log("Test: Get All Models");
+Deno.test("MockModelRegistry - Get All Models", () => {
+  const registry = MockModelRegistry.getInstance();
   const initialCount = registry.getAllModels().length;
   const testModel2 = createTestModel("standalone-test-model-2");
   registry.registerModel(testModel2);
@@ -115,9 +116,10 @@ try {
     model.id === "standalone-test-model-2"
   );
   assert(modelFound, "Newly added model should be in the list");
-  console.log("✅ Passed: Get All Models test");
+});
 
-  console.log("Test: Get Models By Tag");
+Deno.test("MockModelRegistry - Get Models By Tag", () => {
+  const registry = MockModelRegistry.getInstance();
   const tagModel1 = createTestModel("standalone-tag-test-1", [
     "special-tag",
     "common-tag",
@@ -151,13 +153,4 @@ try {
     model.id === "standalone-tag-test-2"
   );
   assert(hasModel1 && hasModel2, "Common tag should return both models");
-  console.log("✅ Passed: Get Models By Tag test");
-
-  console.log("✅ All Mock Model Registry tests passed!");
-} catch (error: unknown) {
-  if (error instanceof Error) {
-    console.error("❌ Test failed:", error.message);
-  } else {
-    console.error("❌ Test failed with unknown error:", error);
-  }
-}
+});

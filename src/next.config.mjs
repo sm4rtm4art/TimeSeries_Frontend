@@ -1,3 +1,5 @@
+import process from "node:process";
+
 let userConfig = undefined;
 try {
   userConfig = await import("./v0-user-next.config");
@@ -8,6 +10,8 @@ try {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "export",
+  // Set only by the GitHub Pages build, which serves the site from a subpath.
+  basePath: process.env.PAGES_BASE_PATH ?? "",
   typescript: {
     ignoreBuildErrors: true,
   },

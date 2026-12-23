@@ -29,6 +29,9 @@ repos:
         entry: deno fmt
         language: system
         types_or: [javascript, jsx, ts, tsx, markdown, yaml]
+        # pnpm owns this file's layout. deno.json excludes it too, but deno fmt
+        # ignores that for files passed explicitly.
+        exclude: ^src/pnpm-lock\.yaml$
         pass_filenames: true
         stages: [pre-commit]
 

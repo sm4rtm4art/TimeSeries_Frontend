@@ -1,5 +1,3 @@
-/// <reference path="../../types/jsx.d.ts" />
-/// <reference path="../../types/jsx-runtime.d.ts" />
 import * as React from "react";
 import {
   Card,

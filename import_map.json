@@ -23,8 +23,6 @@
     "lucide-react": "npm:lucide-react",
     "next-themes": "npm:next-themes",
     "date-fns": "npm:date-fns",
-    "react-day-picker": "npm:react-day-picker",
-    "sonner": "npm:sonner",
     "js-cookie": "npm:js-cookie",
     "@testing-library/react": "npm:@testing-library/react",
     "@testing-library/dom": "npm:@testing-library/dom",

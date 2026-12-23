@@ -1,27 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@/components/ui/card.tsx";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Input } from "@/components/ui/input.tsx";
+import { Label } from "@/components/ui/label.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
+} from "@/components/ui/select.tsx";
+import { Slider } from "@/components/ui/slider.tsx";
+import { Switch } from "@/components/ui/switch.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 import {
   AlertTriangle,
   ArrowRight,
@@ -44,11 +49,11 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Progress } from "@/components/ui/progress";
-import TimeSeriesChart from "@/components/charts/time-series-chart";
-import DataQualityAnalysis from "@/components/data-quality-analysis";
-import TimeSeriesDecomposition from "@/components/time-series-decomposition";
+} from "@/components/ui/accordion.tsx";
+import { Progress } from "@/components/ui/progress.tsx";
+import TimeSeriesChart from "@/components/charts/time-series-chart.tsx";
+import DataQualityAnalysis from "@/components/data-quality-analysis.tsx";
+import TimeSeriesDecomposition from "@/components/time-series-decomposition.tsx";
 
 export default function DataPreparation() {
   const [activeTab, setActiveTab] = useState("quality");
@@ -111,7 +116,7 @@ export default function DataPreparation() {
     }, 2000);
   };
 
-  const getQualityColor = (score) => {
+  const getQualityColor = (score: number) => {
     if (score >= 90) {
       return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100";
     }
@@ -124,7 +129,7 @@ export default function DataPreparation() {
     return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100";
   };
 
-  const getQualityIcon = (score) => {
+  const getQualityIcon = (score: number) => {
     if (score >= 90) {
       return (
         <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
@@ -1012,7 +1017,16 @@ export default function DataPreparation() {
   );
 }
 
-function QualityScoreCard({ title, score, icon, colorClass }) {
+interface QualityScoreCardProps {
+  title: string;
+  score: number;
+  icon: ReactNode;
+  colorClass: string;
+}
+
+function QualityScoreCard(
+  { title, score, icon, colorClass }: QualityScoreCardProps,
+) {
   return (
     <Card>
       <CardContent className="pt-6">

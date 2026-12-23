@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
+import { dateDomain, valueDomain } from "@/lib/chart-domains.ts";
 
 interface ModelData {
   name: string;
@@ -24,11 +25,12 @@ export default function ModelComparisonChart({
   activeModels,
   onToggleModel,
 }: ModelComparisonChartProps) {
-  const svgRef = useRef(null);
-  const tooltipRef = useRef(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef(null);
-  const { theme } = useTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+  // `theme` can be "system"; `resolvedTheme` is always the theme on screen
+  const { resolvedTheme: theme } = useTheme();
 
   // Handle resize
   useEffect(() => {
@@ -82,36 +84,45 @@ export default function ModelComparisonChart({
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    // Find min and max values across all models
+    // Collect the values of all active models
     const allValues = filteredModels.flatMap((model) => model.values);
-    const minValue = d3.min(allValues) * 0.9;
-    const maxValue = d3.max(allValues) * 1.1;
 
     // Create scales
-    const xScale = d3.scaleTime().domain(d3.extent(parsedDates)).range([
+    const xScale = d3.scaleTime().domain(dateDomain(parsedDates)).range([
       0,
       width,
     ]);
 
-    const yScale = d3.scaleLinear().domain([minValue, maxValue]).range([
+    const yScale = d3.scaleLinear().domain(valueDomain(allValues)).range([
       height,
       0,
     ]);
 
     // Create axes
+    const xTickCount = Math.min(parsedDates.length, width > 600 ? 10 : 5);
     const xAxis = d3
-      .axisBottom(xScale)
-      .ticks(Math.min(parsedDates.length, width > 600 ? 10 : 5))
+      .axisBottom<Date>(xScale)
+      .ticks(xTickCount)
       .tickFormat(d3.timeFormat("%b %d"));
 
     const yAxis = d3.axisLeft(yScale).ticks(5);
+
+    // Separate grid axes: tickSize() and tickFormat() modify the axis they are called on
+    const xGrid = d3
+      .axisBottom<Date>(xScale)
+      .ticks(xTickCount)
+      .tickSize(-height)
+      .tickFormat(() => "");
+    const yGrid = d3.axisLeft(yScale).ticks(5).tickSize(-width).tickFormat(() =>
+      ""
+    );
 
     // Add grid lines
     svg
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(""))
+      .call(xGrid)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -119,7 +130,7 @@ export default function ModelComparisonChart({
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxis.tickSize(-width).tickFormat(""))
+      .call(yGrid)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -177,7 +188,7 @@ export default function ModelComparisonChart({
 
     // Create line generator
     const line = d3
-      .line()
+      .line<number>()
       .x((_d, i) => xScale(parsedDates[i]))
       .y((d) => yScale(d))
       .curve(d3.curveMonotoneX);
@@ -194,7 +205,7 @@ export default function ModelComparisonChart({
         .attr("d", line);
 
       // Animate the line
-      const pathLength = path.node().getTotalLength();
+      const pathLength = path.node()?.getTotalLength() ?? 0;
       path
         .attr("stroke-dasharray", pathLength)
         .attr("stroke-dashoffset", pathLength)

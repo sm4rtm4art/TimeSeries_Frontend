@@ -7,28 +7,33 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
+} from "@/components/ui/card.tsx";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Input } from "@/components/ui/input.tsx";
+import { Label } from "@/components/ui/label.tsx";
+import { Slider } from "@/components/ui/slider.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+} from "@/components/ui/select.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 import { Play, RefreshCw as _RefreshCw } from "lucide-react";
-import TimeSeriesChart from "@/components/charts/time-series-chart";
-import ForecastChart from "@/components/charts/forecast-chart";
-import ModelComparisonChart from "@/components/charts/model-comparison-chart";
+import TimeSeriesChart from "@/components/charts/time-series-chart.tsx";
+import ForecastChart from "@/components/charts/forecast-chart.tsx";
+import ModelComparisonChart from "@/components/charts/model-comparison-chart.tsx";
 import {
   ForecastLoadingIndicator,
   SimpleLoadingSpinner,
-} from "@/components/ui/loading-indicators";
+} from "@/components/ui/loading-indicators.tsx";
 
 export default function ForecastingWorkspace() {
   const [forecastHorizon, setForecastHorizon] = useState(30);
@@ -131,7 +136,7 @@ export default function ForecastingWorkspace() {
     }, 3000);
   };
 
-  const toggleModel = (modelName) => {
+  const toggleModel = (modelName: string) => {
     setActiveModels((prev) =>
       prev.includes(modelName)
         ? prev.filter((m) => m !== modelName)
@@ -139,7 +144,7 @@ export default function ForecastingWorkspace() {
     );
   };
 
-  const getModelBadgeClass = (modelName) => {
+  const getModelBadgeClass = (modelName: string) => {
     const isActive = activeModels.includes(modelName);
 
     switch (modelName) {

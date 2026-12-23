@@ -7,10 +7,21 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+} from "@/components/ui/table.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 
-export default function MetricsTable({ data }) {
+interface ModelMetricsRow {
+  model: string;
+  mape: number;
+  rmse: number;
+  mae: number;
+}
+
+interface MetricsTableProps {
+  data: ModelMetricsRow[];
+}
+
+export default function MetricsTable({ data }: MetricsTableProps) {
   // Find the best model for each metric
   const bestMape = Math.min(...data.map((item) => item.mape));
   const bestRmse = Math.min(...data.map((item) => item.rmse));

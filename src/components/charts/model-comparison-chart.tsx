@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
+import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
 
 interface ModelData {

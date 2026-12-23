@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
+import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
 import {
   Card,
@@ -9,11 +10,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@/components/ui/card.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs.tsx";
 import { AlertTriangle, CheckCircle, Info, XCircle } from "lucide-react";
-import { useIsMounted } from "@/hooks/use-client-only";
+import { useIsMounted } from "@/hooks/use-client-only.ts";
 
 interface DataQualityProps {
   data: {

@@ -4,14 +4,36 @@ import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
+import { dateDomain, valueDomain } from "@/lib/chart-domains.ts";
+import type { ForecastSeriesData, TimeSeriesData } from "@/types/charts.ts";
+
+interface ForecastChartProps {
+  historicalData: TimeSeriesData;
+  forecastData: ForecastSeriesData;
+  confidenceInterval?: number;
+}
+
+interface HistoricalPoint {
+  type: "historical";
+  date: Date;
+  value: number;
+}
+
+interface ForecastPoint {
+  type: "forecast";
+  date: Date;
+  value: number;
+  upper: number;
+  lower: number;
+}
 
 export default function ForecastChart(
-  { historicalData, forecastData, confidenceInterval = 95 },
+  { historicalData, forecastData, confidenceInterval = 95 }: ForecastChartProps,
 ) {
-  const svgRef = useRef(null);
-  const tooltipRef = useRef(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
 
   // Handle resize
@@ -33,13 +55,19 @@ export default function ForecastChart(
     if (!historicalData || !forecastData || dimensions.width === 0) return;
 
     // Convert string dates to Date objects
-    const parsedHistorical = historicalData.dates.map((date, i) => ({
+    const parsedHistorical: HistoricalPoint[] = historicalData.dates.map((
+      date,
+      i,
+    ) => ({
       date: new Date(date),
       value: historicalData.values[i],
       type: "historical",
     }));
 
-    const parsedForecast = forecastData.dates.map((date, i) => ({
+    const parsedForecast: ForecastPoint[] = forecastData.dates.map((
+      date,
+      i,
+    ) => ({
       date: new Date(date),
       value: forecastData.values[i],
       upper: forecastData.upper[i],
@@ -75,22 +103,23 @@ export default function ForecastChart(
     // Create scales
     const xScale = d3
       .scaleTime()
-      .domain(d3.extent(allData, (d) => d.date))
+      .domain(dateDomain(allData.map((d) => d.date)))
       .range([0, width]);
 
     const yScale = d3
       .scaleLinear()
-      .domain([
-        d3.min(allData, (d) => (d.lower !== undefined ? d.lower : d.value)) *
-        0.9,
-        d3.max(allData, (d) => (d.upper !== undefined ? d.upper : d.value)) *
-        1.1,
-      ])
+      .domain(
+        valueDomain(
+          allData.flatMap((d) =>
+            d.type === "forecast" ? [d.lower, d.upper] : [d.value]
+          ),
+        ),
+      )
       .range([height, 0]);
 
     // Create axes
     const xAxis = d3
-      .axisBottom(xScale)
+      .axisBottom<Date>(xScale)
       .ticks(Math.min(allData.length, width > 600 ? 10 : 5))
       .tickFormat(d3.timeFormat("%b %d"));
 
@@ -101,7 +130,7 @@ export default function ForecastChart(
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(""))
+      .call(xAxis.tickSize(-height).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -109,7 +138,7 @@ export default function ForecastChart(
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxis.tickSize(-width).tickFormat(""))
+      .call(yAxis.tickSize(-width).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -166,9 +195,9 @@ export default function ForecastChart(
       .text("Value");
 
     // Add confidence interval area
-    if (parsedForecast.length > 0 && parsedForecast[0].upper !== undefined) {
+    if (parsedForecast.length > 0) {
       const areaGenerator = d3
-        .area()
+        .area<ForecastPoint>()
         .x((d) => xScale(d.date))
         .y0((d) => yScale(d.lower))
         .y1((d) => yScale(d.upper))
@@ -185,13 +214,13 @@ export default function ForecastChart(
 
     // Create line generators
     const historicalLine = d3
-      .line()
+      .line<HistoricalPoint>()
       .x((d) => xScale(d.date))
       .y((d) => yScale(d.value))
       .curve(d3.curveMonotoneX);
 
     const forecastLine = d3
-      .line()
+      .line<ForecastPoint>()
       .x((d) => xScale(d.date))
       .y((d) => yScale(d.value))
       .curve(d3.curveMonotoneX);
@@ -206,7 +235,7 @@ export default function ForecastChart(
       .attr("d", historicalLine);
 
     // Animate the historical line
-    const historicalPathLength = historicalPath.node().getTotalLength();
+    const historicalPathLength = historicalPath.node()?.getTotalLength() ?? 0;
     historicalPath
       .attr("stroke-dasharray", historicalPathLength)
       .attr("stroke-dashoffset", historicalPathLength)
@@ -355,7 +384,7 @@ export default function ForecastChart(
             </div>
           `;
 
-          if (d.type === "forecast" && d.upper !== undefined) {
+          if (d.type === "forecast") {
             tooltipContent = `
               <div>
                 <strong>Date:</strong> ${d.date.toLocaleDateString()}

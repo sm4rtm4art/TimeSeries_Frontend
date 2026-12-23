@@ -20,19 +20,25 @@ import {
 } from "@/components/ui/tabs.tsx";
 import { AlertTriangle, CheckCircle, Info, XCircle } from "lucide-react";
 import { useIsMounted } from "@/hooks/use-client-only.ts";
+import { dateDomain, valueDomain } from "@/lib/chart-domains.ts";
+import type { TimeSeriesData } from "@/types/charts.ts";
 
 interface DataQualityProps {
-  data: {
-    dates: string[];
-    values: number[];
-  };
+  data: TimeSeriesData;
+}
+
+interface AnalyzedPoint {
+  date: Date;
+  value: number;
+  isNaN: boolean;
+  isOutlier: boolean;
 }
 
 export default function DataQualityAnalysis({ data }: DataQualityProps) {
-  const svgRef = useRef(null);
-  const tooltipRef = useRef(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
   const [dataQuality, setDataQuality] = useState({
     total: 0,
@@ -85,14 +91,14 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
     const values = parsedData.filter((d) =>
       !d.isNaN
     ).map((d) => d.value);
-    const q1 = d3.quantile(values, 0.25);
-    const q3 = d3.quantile(values, 0.75);
+    const q1 = d3.quantile(values, 0.25) ?? 0;
+    const q3 = d3.quantile(values, 0.75) ?? 0;
     const iqr = q3 - q1;
     const lowerBound = q1 - 1.5 * iqr;
     const upperBound = q3 + 1.5 * iqr;
 
     // Mark outliers
-    const dataWithOutliers = parsedData.map((d) => ({
+    const dataWithOutliers: AnalyzedPoint[] = parsedData.map((d) => ({
       ...d,
       isOutlier: !d.isNaN && (d.value < lowerBound || d.value > upperBound),
     }));
@@ -169,26 +175,17 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
     // Create scales
     const xScale = d3
       .scaleTime()
-      .domain(d3.extent(dataWithOutliers, (d) => d.date))
+      .domain(dateDomain(dataWithOutliers.map((d) => d.date)))
       .range([0, width]);
 
     const yScale = d3
       .scaleLinear()
-      .domain([
-        d3.min(
-          dataWithOutliers.filter((d) => !d.isNaN),
-          (d) => d.value,
-        ) * 0.9,
-        d3.max(
-          dataWithOutliers.filter((d) => !d.isNaN),
-          (d) => d.value,
-        ) * 1.1,
-      ])
+      .domain(valueDomain(dataWithOutliers.map((d) => d.value)))
       .range([height, 0]);
 
     // Create axes
     const xAxis = d3
-      .axisBottom(xScale)
+      .axisBottom<Date>(xScale)
       .ticks(Math.min(dataWithOutliers.length, width > 600 ? 10 : 5))
       .tickFormat(d3.timeFormat("%b %d"));
 
@@ -199,7 +196,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(""))
+      .call(xAxis.tickSize(-height).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -207,7 +204,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxis.tickSize(-width).tickFormat(""))
+      .call(yAxis.tickSize(-width).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -265,7 +262,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
 
     // Create line generator for valid data points
     const line = d3
-      .line()
+      .line<AnalyzedPoint>()
       .defined((d) => !d.isNaN)
       .x((d) => xScale(d.date))
       .y((d) => yScale(d.value))
@@ -281,7 +278,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
       .attr("d", line);
 
     // Animate the line
-    const pathLength = path.node().getTotalLength();
+    const pathLength = path.node()?.getTotalLength() ?? 0;
     path
       .attr("stroke-dasharray", pathLength)
       .attr("stroke-dashoffset", pathLength)
@@ -361,7 +358,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
 
     // Add hover interaction for all points
     svg
-      .selectAll(".dot, .outlier, .missing")
+      .selectAll<SVGElement, AnalyzedPoint>(".dot, .outlier, .missing")
       .on("mouseover", function (event, d) {
         d3.select(this)
           .transition()
@@ -406,7 +403,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
           .html(content);
       })
       .on("mouseout", function () {
-        d3.select(this)
+        d3.select<SVGElement, AnalyzedPoint>(this)
           .transition()
           .duration(200)
           .attr("r", (d) => (d.isOutlier ? 5 : 3));
@@ -463,7 +460,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
   }, [data, dimensions, theme, isMounted, analyzeData]);
 
   // Determine quality score color
-  const getQualityColor = (score) => {
+  const getQualityColor = (score: number) => {
     if (score >= 90) {
       return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100";
     }
@@ -477,7 +474,7 @@ export default function DataQualityAnalysis({ data }: DataQualityProps) {
   };
 
   // Determine quality score icon
-  const getQualityIcon = (score) => {
+  const getQualityIcon = (score: number) => {
     if (score >= 90) {
       return (
         <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />

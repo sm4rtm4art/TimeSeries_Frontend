@@ -4,14 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
+import { dateDomain, valueDomain } from "@/lib/chart-domains.ts";
+import type { TimeSeriesData } from "@/types/charts.ts";
+
+interface TimeSeriesChartProps {
+  data: TimeSeriesData;
+  title?: string;
+  showLegend?: boolean;
+}
+
+interface DataPoint {
+  date: Date;
+  value: number;
+}
 
 export default function TimeSeriesChart(
-  { data, title = "Time Series", showLegend = false },
+  { data, title = "Time Series", showLegend = false }: TimeSeriesChartProps,
 ) {
-  const svgRef = useRef(null);
-  const tooltipRef = useRef(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
 
   // Handle resize
@@ -36,7 +49,7 @@ export default function TimeSeriesChart(
     ) return;
 
     // Convert string dates to Date objects
-    const parsedData = data.dates.map((date, i) => ({
+    const parsedData: DataPoint[] = data.dates.map((date, i) => ({
       date: new Date(date),
       value: data.values[i],
     }));
@@ -66,20 +79,17 @@ export default function TimeSeriesChart(
     // Create scales
     const xScale = d3
       .scaleTime()
-      .domain(d3.extent(parsedData, (d) => d.date))
+      .domain(dateDomain(parsedData.map((d) => d.date)))
       .range([0, width]);
 
     const yScale = d3
       .scaleLinear()
-      .domain([
-        d3.min(parsedData, (d) => d.value) * 0.9,
-        d3.max(parsedData, (d) => d.value) * 1.1,
-      ])
+      .domain(valueDomain(parsedData.map((d) => d.value)))
       .range([height, 0]);
 
     // Create axes
     const xAxis = d3
-      .axisBottom(xScale)
+      .axisBottom<Date>(xScale)
       .ticks(Math.min(parsedData.length, width > 600 ? 10 : 5))
       .tickFormat(d3.timeFormat("%b %d"));
 
@@ -90,7 +100,7 @@ export default function TimeSeriesChart(
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(""))
+      .call(xAxis.tickSize(-height).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -98,7 +108,7 @@ export default function TimeSeriesChart(
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxis.tickSize(-width).tickFormat(""))
+      .call(yAxis.tickSize(-width).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -156,7 +166,7 @@ export default function TimeSeriesChart(
 
     // Create line generator
     const line = d3
-      .line()
+      .line<DataPoint>()
       .x((d) => xScale(d.date))
       .y((d) => yScale(d.value))
       .curve(d3.curveMonotoneX);
@@ -171,7 +181,7 @@ export default function TimeSeriesChart(
       .attr("d", line);
 
     // Animate the line
-    const pathLength = path.node().getTotalLength();
+    const pathLength = path.node()?.getTotalLength() ?? 0;
     path
       .attr("stroke-dasharray", pathLength)
       .attr("stroke-dashoffset", pathLength)

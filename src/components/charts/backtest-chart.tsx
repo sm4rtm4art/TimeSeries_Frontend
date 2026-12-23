@@ -4,12 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
+import { dateDomain, valueDomain } from "@/lib/chart-domains.ts";
+
+interface DataPoint {
+  date: Date;
+  value: number;
+}
 
 export default function BacktestChart() {
-  const svgRef = useRef(null);
-  const tooltipRef = useRef(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
 
   // Handle resize
@@ -93,19 +99,16 @@ export default function BacktestChart() {
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
     // Create scales
-    const xScale = d3.scaleTime().domain(d3.extent(dates)).range([0, width]);
+    const xScale = d3.scaleTime().domain(dateDomain(dates)).range([0, width]);
 
     const yScale = d3
       .scaleLinear()
-      .domain([
-        d3.min([...actualValues, ...predictedValues]) * 0.9,
-        d3.max([...actualValues, ...predictedValues]) * 1.1,
-      ])
+      .domain(valueDomain([...actualValues, ...predictedValues]))
       .range([height, 0]);
 
     // Create axes
     const xAxis = d3
-      .axisBottom(xScale)
+      .axisBottom<Date>(xScale)
       .ticks(Math.min(dates.length, width > 600 ? 10 : 5))
       .tickFormat(d3.timeFormat("%b %d"));
 
@@ -116,7 +119,7 @@ export default function BacktestChart() {
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(""))
+      .call(xAxis.tickSize(-height).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -124,7 +127,7 @@ export default function BacktestChart() {
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxis.tickSize(-width).tickFormat(""))
+      .call(yAxis.tickSize(-width).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -182,13 +185,13 @@ export default function BacktestChart() {
 
     // Create line generators
     const actualLine = d3
-      .line()
+      .line<DataPoint>()
       .x((d) => xScale(d.date))
       .y((d) => yScale(d.value))
       .curve(d3.curveMonotoneX);
 
     const predictedLine = d3
-      .line()
+      .line<DataPoint>()
       .x((d) => xScale(d.date))
       .y((d) => yScale(d.value))
       .curve(d3.curveMonotoneX);
@@ -203,7 +206,7 @@ export default function BacktestChart() {
       .attr("d", actualLine);
 
     // Animate the actual line
-    const actualPathLength = actualPath.node().getTotalLength();
+    const actualPathLength = actualPath.node()?.getTotalLength() ?? 0;
     actualPath
       .attr("stroke-dasharray", actualPathLength)
       .attr("stroke-dashoffset", actualPathLength)
@@ -221,7 +224,7 @@ export default function BacktestChart() {
       .attr("d", predictedLine);
 
     // Animate the predicted line
-    const predictedPathLength = predictedPath.node().getTotalLength();
+    const predictedPathLength = predictedPath.node()?.getTotalLength() ?? 0;
     predictedPath
       .attr("stroke-dasharray", predictedPathLength)
       .attr("stroke-dashoffset", predictedPathLength)
@@ -336,25 +339,22 @@ export default function BacktestChart() {
           const predictedPoint = predictedPoints.find((p) =>
             p.date.getTime() === date.getTime()
           );
+          if (!actualPoint || !predictedPoint) return;
 
           hoverLine.attr("x1", xScale(date)).attr("x2", xScale(date)).style(
             "opacity",
             1,
           );
 
-          if (actualPoint) {
-            hoverCircleActual
-              .attr("cx", xScale(actualPoint.date))
-              .attr("cy", yScale(actualPoint.value))
-              .style("opacity", 1);
-          }
+          hoverCircleActual
+            .attr("cx", xScale(actualPoint.date))
+            .attr("cy", yScale(actualPoint.value))
+            .style("opacity", 1);
 
-          if (predictedPoint) {
-            hoverCirclePredicted
-              .attr("cx", xScale(predictedPoint.date))
-              .attr("cy", yScale(predictedPoint.value))
-              .style("opacity", 1);
-          }
+          hoverCirclePredicted
+            .attr("cx", xScale(predictedPoint.date))
+            .attr("cy", yScale(predictedPoint.value))
+            .style("opacity", 1);
 
           const error = Math.abs(actualPoint.value - predictedPoint.value)
             .toFixed(2);

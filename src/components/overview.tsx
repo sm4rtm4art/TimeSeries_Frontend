@@ -6,8 +6,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+} from "@/components/ui/card.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import {
   ArrowRight,
   BarChart3,
@@ -15,7 +15,22 @@ import {
   Settings,
   TrendingUp,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge.tsx";
+import type { ReactNode } from "react";
+
+interface ActionCardProps {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  href: string;
+}
+
+interface ActivityItemProps {
+  title: string;
+  description: string;
+  time: string;
+  badge: string;
+}
 
 export default function Overview() {
   return (
@@ -163,7 +178,7 @@ export default function Overview() {
   );
 }
 
-function ActionCard({ icon, title, description, href }) {
+function ActionCard({ icon, title, description, href }: ActionCardProps) {
   return (
     <Button variant="outline" className="h-auto justify-start p-4" asChild>
       <a href={href} className="flex flex-col items-start space-y-1">
@@ -180,8 +195,10 @@ function ActionCard({ icon, title, description, href }) {
   );
 }
 
-function ActivityItem({ title, description, time, badge }) {
-  const getBadgeColor = (type) => {
+function ActivityItem(
+  { title, description, time, badge }: ActivityItemProps,
+) {
+  const getBadgeColor = (type: string) => {
     switch (type) {
       case "Model":
         return "bg-blue-100 text-blue-800 hover:bg-blue-100";

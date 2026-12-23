@@ -5,11 +5,22 @@ import * as d3 from "d3";
 import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
 
-export default function FeatureImportanceChart({ data }) {
-  const svgRef = useRef(null);
-  const tooltipRef = useRef(null);
+interface FeatureImportance {
+  feature: string;
+  importance: number;
+}
+
+interface FeatureImportanceChartProps {
+  data: FeatureImportance[];
+}
+
+export default function FeatureImportanceChart(
+  { data }: FeatureImportanceChartProps,
+) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
 
   // Handle resize
@@ -62,7 +73,7 @@ export default function FeatureImportanceChart({ data }) {
     // Create scales
     const xScale = d3
       .scaleLinear()
-      .domain([0, d3.max(sortedData, (d) => d.importance) * 1.1])
+      .domain([0, (d3.max(sortedData, (d) => d.importance) ?? 0) * 1.1])
       .range([0, width]);
 
     const yScale = d3
@@ -106,7 +117,7 @@ export default function FeatureImportanceChart({ data }) {
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(""))
+      .call(xAxis.tickSize(-height).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -118,7 +129,7 @@ export default function FeatureImportanceChart({ data }) {
       .enter()
       .append("rect")
       .attr("class", "bar")
-      .attr("y", (d) => yScale(d.feature))
+      .attr("y", (d) => yScale(d.feature) ?? 0)
       .attr("height", yScale.bandwidth())
       .attr("x", 0)
       .attr("width", 0) // Start with width 0 for animation
@@ -141,7 +152,7 @@ export default function FeatureImportanceChart({ data }) {
       .append("text")
       .attr("class", "label")
       .attr("x", (d) => xScale(d.importance) + 5)
-      .attr("y", (d) => yScale(d.feature) + yScale.bandwidth() / 2)
+      .attr("y", (d) => (yScale(d.feature) ?? 0) + yScale.bandwidth() / 2)
       .attr("dy", "0.35em")
       .attr("fill", textColor)
       .attr("font-size", "12px")

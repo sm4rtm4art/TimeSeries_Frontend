@@ -6,20 +6,25 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+} from "@/components/ui/card.tsx";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import MetricsTable from "@/components/metrics-table";
-import BacktestChart from "@/components/charts/backtest-chart";
-import FeatureImportanceChart from "@/components/charts/feature-importance-chart";
-import ResidualAnalysisChart from "@/components/charts/residual-analysis-chart";
+} from "@/components/ui/select.tsx";
+import MetricsTable from "@/components/metrics-table.tsx";
+import BacktestChart from "@/components/charts/backtest-chart.tsx";
+import FeatureImportanceChart from "@/components/charts/feature-importance-chart.tsx";
+import ResidualAnalysisChart from "@/components/charts/residual-analysis-chart.tsx";
 
 export default function ResultsAnalysis() {
   // Sample metrics data
@@ -151,7 +156,15 @@ export default function ResultsAnalysis() {
   );
 }
 
-function MetricCard({ title, value, description, trend }) {
+interface MetricCardProps {
+  title: string;
+  value: string;
+  description: string;
+  /** Direction of change; for error metrics, "down" is an improvement. */
+  trend: "up" | "down";
+}
+
+function MetricCard({ title, value, description, trend }: MetricCardProps) {
   return (
     <Card>
       <CardHeader className="pb-2">

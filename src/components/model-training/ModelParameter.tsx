@@ -1,22 +1,22 @@
 import React from "react";
-import { ModelParameter as IModelParameter } from "@/types/models";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Slider } from "@/components/ui/slider";
+import { ModelParameter as IModelParameter } from "@/types/models.ts";
+import { Input } from "@/components/ui/input.tsx";
+import { Label } from "@/components/ui/label.tsx";
+import { Switch } from "@/components/ui/switch.tsx";
+import { Slider } from "@/components/ui/slider.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/select.tsx";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@/components/ui/tooltip.tsx";
 import { HelpCircle } from "lucide-react";
 
 /**
@@ -58,6 +58,10 @@ export const ModelParameter: React.FC<ModelParameterProps> = ({
 
   // If value is undefined, use the default value
   const currentValue = value !== undefined ? value : parameter.defaultValue;
+  // Text and number inputs accept neither booleans nor null
+  const inputValue = typeof currentValue === "boolean"
+    ? String(currentValue)
+    : currentValue ?? "";
 
   /**
    * Render the appropriate input control based on parameter type
@@ -80,7 +84,7 @@ export const ModelParameter: React.FC<ModelParameterProps> = ({
             min={min}
             max={max}
             step={step || 1}
-            value={currentValue}
+            value={inputValue}
             onChange={(e) => onChange(id, Number(e.target.value))}
             disabled={disabled}
             className="w-full"
@@ -91,7 +95,7 @@ export const ModelParameter: React.FC<ModelParameterProps> = ({
         return (
           <Input
             type="text"
-            value={currentValue}
+            value={inputValue}
             onChange={(e) => onChange(id, e.target.value)}
             disabled={disabled}
             className="w-full"

@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import "d3-transition"; // patches selection.transition(); bundlers drop it from "d3"
 import { useTheme } from "next-themes";
+import { dateDomain, valueDomain } from "@/lib/chart-domains.ts";
 
 export default function TimeSeriesDecomposition() {
-  const svgRef = useRef(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
 
   // Handle resize
@@ -70,24 +71,24 @@ export default function TimeSeriesDecomposition() {
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
     // Create scales
-    const xScale = d3.scaleTime().domain(d3.extent(dates)).range([0, width]);
+    const xScale = d3.scaleTime().domain(dateDomain(dates)).range([0, width]);
 
     const yScaleOriginal = d3
       .scaleLinear()
-      .domain([d3.min(original) * 0.9, d3.max(original) * 1.1])
+      .domain(valueDomain(original))
       .range([componentHeight, 0]);
 
     const yScaleTransformed = d3
       .scaleLinear()
-      .domain([d3.min(transformed) * 1.5, d3.max(transformed) * 1.5])
+      .domain(valueDomain(transformed, 1.5, 1.5))
       .range([componentHeight * 2 + 10, componentHeight + 20]);
 
     // Create axes
-    const xAxisOriginal = d3.axisBottom(xScale).ticks(5).tickFormat(
+    const xAxisOriginal = d3.axisBottom<Date>(xScale).ticks(5).tickFormat(
       d3.timeFormat("%b %d"),
     );
 
-    const xAxisTransformed = d3.axisBottom(xScale).ticks(5).tickFormat(
+    const xAxisTransformed = d3.axisBottom<Date>(xScale).ticks(5).tickFormat(
       d3.timeFormat("%b %d"),
     );
 
@@ -98,7 +99,7 @@ export default function TimeSeriesDecomposition() {
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxisOriginal.tickSize(-width).tickFormat(""))
+      .call(yAxisOriginal.tickSize(-width).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -107,7 +108,7 @@ export default function TimeSeriesDecomposition() {
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxisTransformed.tickSize(-width).tickFormat(""))
+      .call(yAxisTransformed.tickSize(-width).tickFormat(() => ""))
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -175,13 +176,13 @@ export default function TimeSeriesDecomposition() {
 
     // Create line generators
     const originalLine = d3
-      .line()
+      .line<number>()
       .x((_d, i) => xScale(dates[i]))
       .y((d) => yScaleOriginal(d))
       .curve(d3.curveMonotoneX);
 
     const transformedLine = d3
-      .line()
+      .line<number>()
       .x((_d, i) => xScale(dates[i]))
       .y((d) => yScaleTransformed(d))
       .curve(d3.curveMonotoneX);
@@ -196,7 +197,7 @@ export default function TimeSeriesDecomposition() {
       .attr("d", originalLine);
 
     // Animate the original line
-    const originalPathLength = originalPath.node().getTotalLength();
+    const originalPathLength = originalPath.node()?.getTotalLength() ?? 0;
     originalPath
       .attr("stroke-dasharray", originalPathLength)
       .attr("stroke-dashoffset", originalPathLength)
@@ -214,7 +215,7 @@ export default function TimeSeriesDecomposition() {
       .attr("d", transformedLine);
 
     // Animate the transformed line
-    const transformedPathLength = transformedPath.node().getTotalLength();
+    const transformedPathLength = transformedPath.node()?.getTotalLength() ?? 0;
     transformedPath
       .attr("stroke-dasharray", transformedPathLength)
       .attr("stroke-dashoffset", transformedPathLength)

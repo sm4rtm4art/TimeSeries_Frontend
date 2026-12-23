@@ -12,9 +12,6 @@ const nextConfig = {
   output: "export",
   // Set only by the GitHub Pages build, which serves the site from a subpath.
   basePath: process.env.PAGES_BASE_PATH ?? "",
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
   },

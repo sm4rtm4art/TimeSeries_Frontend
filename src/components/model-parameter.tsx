@@ -1,24 +1,24 @@
 "use client";
 
-import { useState as _useState } from "react";
-import { ModelParameter } from "@/types/models";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Slider } from "@/components/ui/slider";
+import { useId } from "react";
+import { ModelParameter } from "@/types/models.ts";
+import { Input } from "@/components/ui/input.tsx";
+import { Label } from "@/components/ui/label.tsx";
+import { Switch } from "@/components/ui/switch.tsx";
+import { Slider } from "@/components/ui/slider.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/select.tsx";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@/components/ui/tooltip.tsx";
 import { Info } from "lucide-react";
 
 interface ModelParameterProps {
@@ -32,6 +32,9 @@ export default function ModelParameterComponent({
   value,
   onChange,
 }: ModelParameterProps) {
+  // Several forms can show the same parameter, so its ID is not unique
+  const inputId = useId();
+
   // Use parameter's default value if no value is provided
   const paramValue = value !== undefined && value !== null
     ? value
@@ -47,11 +50,11 @@ export default function ModelParameterComponent({
         return (
           <div className="flex items-center space-x-2">
             <Switch
-              id={parameter.id}
+              id={inputId}
               checked={boolValue}
               onCheckedChange={onChange}
             />
-            <Label htmlFor={parameter.id}>{parameter.name}</Label>
+            <Label htmlFor={inputId}>{parameter.name}</Label>
           </div>
         );
       }
@@ -64,7 +67,7 @@ export default function ModelParameterComponent({
         return (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor={parameter.id}>{parameter.name}</Label>
+              <Label htmlFor={inputId}>{parameter.name}</Label>
               {parameter.description && (
                 <TooltipProvider>
                   <Tooltip>
@@ -79,7 +82,7 @@ export default function ModelParameterComponent({
               )}
             </div>
             <Input
-              id={parameter.id}
+              id={inputId}
               type="number"
               min={parameter.min}
               max={parameter.max}
@@ -98,9 +101,9 @@ export default function ModelParameterComponent({
           : String(paramValue || "");
         return (
           <div className="space-y-2">
-            <Label htmlFor={parameter.id}>{parameter.name}</Label>
+            <Label htmlFor={inputId}>{parameter.name}</Label>
             <Input
-              id={parameter.id}
+              id={inputId}
               type="text"
               value={strValue}
               onChange={(e) => onChange(e.target.value)}
@@ -114,7 +117,7 @@ export default function ModelParameterComponent({
         const selectValue = paramValue !== null ? String(paramValue) : "";
         return (
           <div className="space-y-2">
-            <Label htmlFor={parameter.id}>{parameter.name}</Label>
+            <Label htmlFor={inputId}>{parameter.name}</Label>
             <Select
               value={selectValue}
               onValueChange={(val) => {
@@ -129,7 +132,7 @@ export default function ModelParameterComponent({
                 }
               }}
             >
-              <SelectTrigger id={parameter.id}>
+              <SelectTrigger id={inputId}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -155,13 +158,13 @@ export default function ModelParameterComponent({
         return (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor={parameter.id}>{parameter.name}</Label>
+              <Label htmlFor={inputId}>{parameter.name}</Label>
               <span className="text-sm text-muted-foreground">
                 {sliderValue}
               </span>
             </div>
             <Slider
-              id={parameter.id}
+              id={inputId}
               min={parameter.min}
               max={parameter.max}
               step={parameter.step}

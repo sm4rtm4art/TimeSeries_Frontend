@@ -1,30 +1,35 @@
 /**
  * Model training form component
  */
-import { useState } from "react";
-import { ModelConfig, ModelDefinition, ModelMetrics } from "@/types/models";
+import { useEffect, useRef, useState } from "react";
+import { ModelConfig, ModelDefinition, ModelMetrics } from "@/types/models.ts";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+} from "@/components/ui/card.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Label } from "@/components/ui/label.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@/components/ui/select.tsx";
+import { Input } from "@/components/ui/input.tsx";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs.tsx";
 import { ChevronRight, Play, Settings } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
-import ModelConfigForm from "@/components/model-config-form";
-import { ResultsVisualization } from "@/components/results";
+import { Progress } from "@/components/ui/progress.tsx";
+import ModelConfigForm from "@/components/model-config-form.tsx";
+import { ResultsVisualization } from "@/components/results/index.ts";
 
 // Interface for training result
 interface TrainingResult {
@@ -40,7 +45,10 @@ interface TrainingResult {
 
 interface TrainingFormProps {
   model: ModelDefinition;
-  initialConfig?: ModelConfig;
+  /** Parameters to train with; the model defaults apply if undefined */
+  config?: ModelConfig;
+  onConfigChange?: (config: ModelConfig) => void;
+  onTrainingStart?: () => void;
   onTrainingComplete?: (resultId: string) => void;
 }
 
@@ -49,13 +57,18 @@ interface TrainingFormProps {
  */
 export default function TrainingForm({
   model,
-  initialConfig,
+  config,
+  onConfigChange,
+  onTrainingStart,
   onTrainingComplete,
 }: TrainingFormProps) {
   const [activeTab, setActiveTab] = useState("config");
   const [selectedDataset, setSelectedDataset] = useState("");
   const [experimentName, setExperimentName] = useState("");
-  const [configuration, setConfiguration] = useState<ModelConfig>({});
+  const simulationRef = useRef<ReturnType<typeof setInterval>>(undefined);
+
+  // Stop the simulation when the component is removed
+  useEffect(() => () => clearInterval(simulationRef.current), []);
 
   // Local training state (simplified)
   const [trainingState, setTrainingState] = useState({
@@ -65,23 +78,18 @@ export default function TrainingForm({
     result: null as TrainingResult | null,
   });
 
-  // Handle config updates
-  const handleConfigUpdate = (config: ModelConfig) => {
-    setConfiguration(config);
-  };
-
   // Start training simulation
   const handleStartTraining = () => {
     if (!selectedDataset) return;
 
-    const config = {
-      ...configuration,
+    const parameters = {
+      ...config,
       experimentName: experimentName || `${model.name} Experiment`,
     };
 
     console.log("Starting training with:", {
       model,
-      config,
+      parameters,
       dataset: selectedDataset,
     });
 
@@ -93,10 +101,11 @@ export default function TrainingForm({
       result: null,
     });
     setActiveTab("progress");
+    onTrainingStart?.();
 
     // Simulate progress
     let progress = 0;
-    const interval = setInterval(() => {
+    simulationRef.current = setInterval(() => {
       progress += 10;
       setTrainingState((prev) => ({
         ...prev,
@@ -104,7 +113,7 @@ export default function TrainingForm({
       }));
 
       if (progress >= 100) {
-        clearInterval(interval);
+        clearInterval(simulationRef.current);
 
         // Simulate results after completion
         setTimeout(() => {
@@ -122,7 +131,7 @@ export default function TrainingForm({
               Math.floor(Math.random() * 50) + 10
             }s`,
             timestamp: new Date().toISOString(),
-            parameters: config,
+            parameters,
           };
 
           setTrainingState({
@@ -200,8 +209,8 @@ export default function TrainingForm({
 
               <ModelConfigForm
                 model={model}
-                initialConfig={initialConfig}
-                onSubmit={handleConfigUpdate}
+                initialConfig={config}
+                onSubmit={onConfigChange}
               />
 
               <Button
@@ -212,6 +221,11 @@ export default function TrainingForm({
                 <Play className="mr-2 h-4 w-4" />
                 Start Training
               </Button>
+              {!selectedDataset && (
+                <p className="text-center text-sm text-muted-foreground">
+                  Select a dataset to start training.
+                </p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

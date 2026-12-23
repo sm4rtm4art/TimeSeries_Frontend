@@ -1,15 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { ModelDefinition } from "@/types/models";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
+import { ModelConfig, ModelDefinition } from "@/types/models.ts";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import { Play } from "lucide-react";
-import { SimpleLoadingSpinner } from "@/components/ui/loading-indicators";
-import { ModelSelection } from "@/components/model-selection";
-import ModelConfigForm from "@/components/model-config-form";
-import TrainingForm from "@/components/model-training/training-form";
-import { useModels } from "@/contexts/model-context";
+import { SimpleLoadingSpinner } from "@/components/ui/loading-indicators.tsx";
+import { ModelSelection } from "@/components/model-selection/index.ts";
+import ModelConfigForm from "@/components/model-config-form.tsx";
+import TrainingForm from "@/components/model-training/training-form.tsx";
+import { useModels } from "@/contexts/model-context.tsx";
 
 /**
  * Main model configuration component that manages model selection,
@@ -19,15 +24,16 @@ export default function ModelConfiguration() {
   const [activeTab, setActiveTab] = useState("select");
   const { selectedModel, selectModelById } = useModels();
   const [isTraining, setIsTraining] = useState(false);
+  const [modelConfig, setModelConfig] = useState<ModelConfig>();
 
   const handleModelSelect = (model: ModelDefinition) => {
+    if (model.id !== selectedModel?.id) {
+      // The forms are keyed by model, so a running simulation ends here
+      setModelConfig(undefined);
+      setIsTraining(false);
+    }
     selectModelById(model.id);
     setActiveTab("configure");
-  };
-
-  const handleStartTraining = () => {
-    setIsTraining(true);
-    setActiveTab("train");
   };
 
   const handleTrainingComplete = (resultId: string) => {
@@ -43,7 +49,7 @@ export default function ModelConfiguration() {
         </h2>
         {selectedModel && (
           <Button
-            onClick={handleStartTraining}
+            onClick={() => setActiveTab("train")}
             disabled={isTraining}
           >
             {isTraining
@@ -78,19 +84,37 @@ export default function ModelConfiguration() {
           <ModelSelection onModelSelect={handleModelSelect} />
         </TabsContent>
 
-        <TabsContent value="configure" className="space-y-4">
+        {/* Kept mounted so that edits and a running training survive tab changes */}
+        <TabsContent
+          value="configure"
+          forceMount
+          className="space-y-4 data-[state=inactive]:hidden"
+        >
           {selectedModel && (
             <ModelConfigForm
+              key={selectedModel.id}
               model={selectedModel}
-              onSubmit={() => setActiveTab("train")}
+              initialConfig={modelConfig}
+              onSubmit={(config) => {
+                setModelConfig(config);
+                setActiveTab("train");
+              }}
             />
           )}
         </TabsContent>
 
-        <TabsContent value="train" className="space-y-4">
+        <TabsContent
+          value="train"
+          forceMount
+          className="space-y-4 data-[state=inactive]:hidden"
+        >
           {selectedModel && (
             <TrainingForm
+              key={selectedModel.id}
               model={selectedModel}
+              config={modelConfig}
+              onConfigChange={setModelConfig}
+              onTrainingStart={() => setIsTraining(true)}
               onTrainingComplete={handleTrainingComplete}
             />
           )}

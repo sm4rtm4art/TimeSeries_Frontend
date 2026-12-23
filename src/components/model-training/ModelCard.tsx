@@ -55,9 +55,13 @@ export const ModelCard = ({
   /**
    * Render bar indicators for a characteristic value
    * @param value The characteristic value (1-5)
+   * @param rating The value that determines the color, if not `value` itself
    * @returns JSX for the bar indicators
    */
-  const renderCharacteristicBars = (value: number): React.ReactElement => {
+  const renderCharacteristicBars = (
+    value: number,
+    rating = value,
+  ): React.ReactElement => {
     return (
       <div className="flex items-center gap-0.5">
         {[1, 2, 3, 4, 5].map((i: number) => (
@@ -65,7 +69,7 @@ export const ModelCard = ({
             key={i}
             className={`h-1.5 w-3 rounded-sm ${
               i <= Math.floor(value)
-                ? getCharacteristicColor(value)
+                ? `bg-current ${getCharacteristicColor(rating)}`
                 : "bg-gray-200 dark:bg-gray-700"
             } ${
               i === Math.ceil(value) && i > Math.floor(value)
@@ -179,7 +183,10 @@ export const ModelCard = ({
                 {model.characteristics.dataReq.toFixed(1)}
               </span>
             </div>
-            {renderCharacteristicBars(model.characteristics.dataReq)}
+            {renderCharacteristicBars(
+              model.characteristics.dataReq,
+              5 - model.characteristics.dataReq,
+            )}
           </div>
         </div>
       </CardContent>

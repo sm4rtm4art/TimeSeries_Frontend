@@ -21,7 +21,8 @@ export default function FeatureImportanceChart(
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
-  const { theme } = useTheme();
+  // `theme` can be "system"; `resolvedTheme` is always the theme on screen
+  const { resolvedTheme: theme } = useTheme();
 
   // Handle resize
   useEffect(() => {

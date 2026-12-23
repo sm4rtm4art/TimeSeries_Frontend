@@ -34,7 +34,8 @@ export default function ForecastChart(
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
-  const { theme } = useTheme();
+  // `theme` can be "system"; `resolvedTheme` is always the theme on screen
+  const { resolvedTheme: theme } = useTheme();
 
   // Handle resize
   useEffect(() => {
@@ -118,19 +119,30 @@ export default function ForecastChart(
       .range([height, 0]);
 
     // Create axes
+    const xTickCount = Math.min(allData.length, width > 600 ? 10 : 5);
     const xAxis = d3
       .axisBottom<Date>(xScale)
-      .ticks(Math.min(allData.length, width > 600 ? 10 : 5))
+      .ticks(xTickCount)
       .tickFormat(d3.timeFormat("%b %d"));
 
     const yAxis = d3.axisLeft(yScale).ticks(5);
+
+    // Separate grid axes: tickSize() and tickFormat() modify the axis they are called on
+    const xGrid = d3
+      .axisBottom<Date>(xScale)
+      .ticks(xTickCount)
+      .tickSize(-height)
+      .tickFormat(() => "");
+    const yGrid = d3.axisLeft(yScale).ticks(5).tickSize(-width).tickFormat(() =>
+      ""
+    );
 
     // Add grid lines
     svg
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(() => ""))
+      .call(xGrid)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -138,7 +150,7 @@ export default function ForecastChart(
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxis.tickSize(-width).tickFormat(() => ""))
+      .call(yGrid)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);

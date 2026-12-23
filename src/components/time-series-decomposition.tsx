@@ -10,7 +10,8 @@ export default function TimeSeriesDecomposition() {
   const svgRef = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
-  const { theme } = useTheme();
+  // `theme` can be "system"; `resolvedTheme` is always the theme on screen
+  const { resolvedTheme: theme } = useTheme();
 
   // Handle resize
   useEffect(() => {
@@ -95,11 +96,18 @@ export default function TimeSeriesDecomposition() {
     const yAxisOriginal = d3.axisLeft(yScaleOriginal).ticks(3);
     const yAxisTransformed = d3.axisLeft(yScaleTransformed).ticks(3);
 
+    // Separate grid axes: tickSize() and tickFormat() modify the axis they are called on
+    const yGridOriginal = d3.axisLeft(yScaleOriginal).ticks(3).tickSize(-width)
+      .tickFormat(() => "");
+    const yGridTransformed = d3.axisLeft(yScaleTransformed).ticks(3).tickSize(
+      -width,
+    ).tickFormat(() => "");
+
     // Add grid lines for original
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxisOriginal.tickSize(-width).tickFormat(() => ""))
+      .call(yGridOriginal)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -108,7 +116,7 @@ export default function TimeSeriesDecomposition() {
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxisTransformed.tickSize(-width).tickFormat(() => ""))
+      .call(yGridTransformed)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);

@@ -25,7 +25,8 @@ export default function TimeSeriesChart(
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
-  const { theme } = useTheme();
+  // `theme` can be "system"; `resolvedTheme` is always the theme on screen
+  const { resolvedTheme: theme } = useTheme();
 
   // Handle resize
   useEffect(() => {
@@ -53,6 +54,9 @@ export default function TimeSeriesChart(
       date: new Date(date),
       value: data.values[i],
     }));
+
+    // Missing values leave a gap in the line and have no dot or tooltip
+    const observedData = parsedData.filter((d) => !Number.isNaN(d.value));
 
     // Clear previous chart
     d3.select(svgRef.current).selectAll("*").remove();
@@ -88,19 +92,30 @@ export default function TimeSeriesChart(
       .range([height, 0]);
 
     // Create axes
+    const xTickCount = Math.min(parsedData.length, width > 600 ? 10 : 5);
     const xAxis = d3
       .axisBottom<Date>(xScale)
-      .ticks(Math.min(parsedData.length, width > 600 ? 10 : 5))
+      .ticks(xTickCount)
       .tickFormat(d3.timeFormat("%b %d"));
 
     const yAxis = d3.axisLeft(yScale).ticks(5);
+
+    // Separate grid axes: tickSize() and tickFormat() modify the axis they are called on
+    const xGrid = d3
+      .axisBottom<Date>(xScale)
+      .ticks(xTickCount)
+      .tickSize(-height)
+      .tickFormat(() => "");
+    const yGrid = d3.axisLeft(yScale).ticks(5).tickSize(-width).tickFormat(() =>
+      ""
+    );
 
     // Add grid lines
     svg
       .append("g")
       .attr("class", "grid")
       .attr("transform", `translate(0,${height})`)
-      .call(xAxis.tickSize(-height).tickFormat(() => ""))
+      .call(xGrid)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -108,7 +123,7 @@ export default function TimeSeriesChart(
     svg
       .append("g")
       .attr("class", "grid")
-      .call(yAxis.tickSize(-width).tickFormat(() => ""))
+      .call(yGrid)
       .selectAll("line")
       .attr("stroke", gridColor)
       .attr("stroke-opacity", 0.5);
@@ -167,6 +182,7 @@ export default function TimeSeriesChart(
     // Create line generator
     const line = d3
       .line<DataPoint>()
+      .defined((d) => !Number.isNaN(d.value))
       .x((d) => xScale(d.date))
       .y((d) => yScale(d.value))
       .curve(d3.curveMonotoneX);
@@ -192,7 +208,7 @@ export default function TimeSeriesChart(
     // Add dots
     svg
       .selectAll(".dot")
-      .data(parsedData)
+      .data(observedData)
       .enter()
       .append("circle")
       .attr("class", "dot")
@@ -201,7 +217,7 @@ export default function TimeSeriesChart(
       .attr("r", 0)
       .attr("fill", lineColor)
       .transition()
-      .delay((_d, i) => i * (1000 / parsedData.length))
+      .delay((_d, i) => i * (1000 / observedData.length))
       .duration(300)
       .attr("r", 3);
 
@@ -242,7 +258,7 @@ export default function TimeSeriesChart(
 
     // Create Delaunay for better hover detection
     const delaunay = d3.Delaunay.from(
-      parsedData,
+      observedData,
       (d) => xScale(d.date),
       (d) => yScale(d.value),
     );
@@ -259,7 +275,7 @@ export default function TimeSeriesChart(
 
         // Find the closest point using Delaunay triangulation
         const index = delaunay.find(mx, my);
-        const d = parsedData[index];
+        const d = observedData[index];
 
         if (d) {
           hoverLine.attr("x1", xScale(d.date)).attr("x2", xScale(d.date)).style(

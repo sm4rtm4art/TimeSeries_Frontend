@@ -11,8 +11,8 @@ interface LoadingProps {
 export function TrainingLoadingIndicator(
   { size = "md", text = "Training model..." }: LoadingProps,
 ) {
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   const sizeClasses = {
     sm: "h-16 w-16 text-sm",
@@ -65,8 +65,8 @@ export function TrainingLoadingIndicator(
 export function ForecastLoadingIndicator(
   { size = "md", text = "Generating forecast..." }: LoadingProps,
 ) {
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   const sizeClasses = {
     sm: "h-16 w-16 text-sm",

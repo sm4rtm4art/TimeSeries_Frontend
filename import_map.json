@@ -14,6 +14,7 @@
     "@/types/": "./src/types/",
     "@observablehq/plot": "npm:@observablehq/plot",
     "d3": "npm:d3",
+    "d3-transition": "npm:d3-transition",
     "recharts": "npm:recharts",
     "tailwind-merge": "npm:tailwind-merge",
     "tailwindcss-animate": "npm:tailwindcss-animate",

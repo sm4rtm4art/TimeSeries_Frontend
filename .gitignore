@@ -28,6 +28,9 @@ build/Release
 # Dependency directory
 node_modules
 
+# pnpm package store
+.pnpm-store/
+
 # Optional npm cache directory
 .npm
 

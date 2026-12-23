@@ -167,15 +167,17 @@ jobs:
       - name: Install Dependencies
         run: cd src && pnpm install --frozen-lockfile
 
-      - name: Build Static Site
-        run: cd src && pnpm run build
-
-      - name: Check Build Output
-        run: test -f src/out/index.html
-
       - name: Setup GitHub Pages
         id: pages
         uses: actions/configure-pages@v6
+
+      - name: Build Static Site
+        run: cd src && pnpm run build
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Check Build Output
+        run: test -f src/out/index.html
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v5

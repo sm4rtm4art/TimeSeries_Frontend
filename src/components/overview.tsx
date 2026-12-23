@@ -18,11 +18,25 @@ import {
 import { Badge } from "@/components/ui/badge.tsx";
 import type { ReactNode } from "react";
 
+/** The main areas of the dashboard. */
+export type DashboardTab =
+  | "overview"
+  | "data"
+  | "models"
+  | "training"
+  | "forecasting"
+  | "results";
+
+interface OverviewProps {
+  /** Opens another area of the dashboard */
+  onNavigate: (tab: DashboardTab) => void;
+}
+
 interface ActionCardProps {
   icon: ReactNode;
   title: string;
   description: string;
-  href: string;
+  onClick: () => void;
 }
 
 interface ActivityItemProps {
@@ -32,7 +46,7 @@ interface ActivityItemProps {
   badge: string;
 }
 
-export default function Overview() {
+export default function Overview({ onNavigate }: OverviewProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -109,28 +123,28 @@ export default function Overview() {
                 icon={<Database className="h-5 w-5" />}
                 title="Upload New Data"
                 description="Import a new time series dataset"
-                href="#data"
+                onClick={() => onNavigate("data")}
               />
 
               <ActionCard
                 icon={<Settings className="h-5 w-5" />}
                 title="Configure Model"
                 description="Set up and train a forecasting model"
-                href="#models"
+                onClick={() => onNavigate("models")}
               />
 
               <ActionCard
                 icon={<TrendingUp className="h-5 w-5" />}
                 title="Generate Forecast"
                 description="Create a new time series forecast"
-                href="#forecasting"
+                onClick={() => onNavigate("forecasting")}
               />
 
               <ActionCard
                 icon={<BarChart3 className="h-5 w-5" />}
                 title="View Results"
                 description="Analyze forecast performance"
-                href="#results"
+                onClick={() => onNavigate("results")}
               />
             </div>
           </CardContent>
@@ -178,19 +192,22 @@ export default function Overview() {
   );
 }
 
-function ActionCard({ icon, title, description, href }: ActionCardProps) {
+function ActionCard({ icon, title, description, onClick }: ActionCardProps) {
   return (
-    <Button variant="outline" className="h-auto justify-start p-4" asChild>
-      <a href={href} className="flex flex-col items-start space-y-1">
-        <div className="rounded-full bg-primary/10 p-1.5 text-primary">
-          {icon}
-        </div>
-        <div className="font-medium">{title}</div>
-        <div className="text-xs text-muted-foreground">{description}</div>
-        <div className="mt-1 flex items-center text-xs text-primary">
-          Get started <ArrowRight className="ml-1 h-3 w-3" />
-        </div>
-      </a>
+    <Button
+      type="button"
+      variant="outline"
+      className="flex h-auto flex-col items-start justify-start space-y-1 p-4"
+      onClick={onClick}
+    >
+      <div className="rounded-full bg-primary/10 p-1.5 text-primary">
+        {icon}
+      </div>
+      <div className="font-medium">{title}</div>
+      <div className="text-xs text-muted-foreground">{description}</div>
+      <div className="mt-1 flex items-center text-xs text-primary">
+        Get started <ArrowRight className="ml-1 h-3 w-3" />
+      </div>
     </Button>
   );
 }

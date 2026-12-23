@@ -1,15 +1,27 @@
-import React, { useEffect, useState } from "react";
-import { ModelDefinition } from "@/types/models";
-import { getModel } from "@/lib/model-registry";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import React, { useState } from "react";
+import { ModelDefinition } from "@/types/models.ts";
+import { getModel } from "@/lib/model-registry.ts";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Separator } from "@/components/ui/separator.tsx";
 import { ArrowLeft, Save, Settings, Wand2 } from "lucide-react";
-import ModelParameter from "./ModelParameter";
+import ModelParameter from "./ModelParameter.tsx";
 
 // Define parameter value types
 type ParameterValue = string | number | boolean | null | undefined;
 type ParameterRecord = Record<string, ParameterValue>;
+
+/** Returns the default value of every model parameter. */
+function getDefaultValues(model: ModelDefinition): ParameterRecord {
+  return Object.fromEntries(
+    model.parameters.map((param) => [param.id, param.defaultValue]),
+  );
+}
 
 /**
  * Props for the ModelConfigurationForm component
@@ -35,43 +47,25 @@ interface ModelConfigurationFormProps {
 /**
  * A form for configuring model parameters
  *
+ * The values are initialised once. Render it with `key={modelId}` to switch
+ * between models.
+ *
  * @component ModelConfigurationForm
  */
 export const ModelConfigurationForm: React.FC<ModelConfigurationFormProps> = ({
   modelId,
   onSave,
-  initialValues = {},
+  initialValues,
   isLoading = false,
   autoTuneEnabled = false,
   onAutoTuneToggle,
   onBack,
 }) => {
-  const [model, setModel] = useState<ModelDefinition | null>(null);
-  const [paramValues, setParamValues] = useState<ParameterRecord>(
-    initialValues,
-  );
-  const [error, setError] = useState<string | null>(null);
-
-  // Load model when modelId changes
-  useEffect(() => {
-    const modelData = getModel(modelId);
-    if (modelData) {
-      setModel(modelData);
-
-      // Initialize any missing parameters with default values
-      const newValues = { ...initialValues };
-      modelData.parameters.forEach((param) => {
-        if (newValues[param.id] === undefined) {
-          newValues[param.id] = param.defaultValue;
-        }
-      });
-      setParamValues(newValues);
-      setError(null);
-    } else {
-      setModel(null);
-      setError(`Model with ID "${modelId}" not found`);
-    }
-  }, [modelId, initialValues]);
+  const model = getModel(modelId);
+  const [paramValues, setParamValues] = useState<ParameterRecord>(() => ({
+    ...(model && getDefaultValues(model)),
+    ...initialValues,
+  }));
 
   /**
    * Handle parameter value changes
@@ -101,32 +95,17 @@ export const ModelConfigurationForm: React.FC<ModelConfigurationFormProps> = ({
    */
   const handleReset = () => {
     if (model) {
-      const defaultValues = model.parameters.reduce<ParameterRecord>(
-        (acc, param) => ({
-          ...acc,
-          [param.id]: param.defaultValue,
-        }),
-        {},
-      );
-      setParamValues(defaultValues);
+      setParamValues(getDefaultValues(model));
     }
   };
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="pt-6">
-          <div className="text-center text-red-500">{error}</div>
-        </CardContent>
-      </Card>
-    );
-  }
 
   if (!model) {
     return (
       <Card>
         <CardContent className="pt-6">
-          <div className="text-center">Loading model configuration...</div>
+          <div className="text-center text-red-500">
+            Model with ID "{modelId}" not found
+          </div>
         </CardContent>
       </Card>
     );
@@ -164,62 +143,55 @@ export const ModelConfigurationForm: React.FC<ModelConfigurationFormProps> = ({
             )}
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           {autoTuneEnabled
             ? (
-              <div className="mb-4 rounded-md bg-blue-50 p-4 dark:bg-blue-950">
+              <div className="rounded-md bg-blue-50 p-4 dark:bg-blue-950">
                 <p className="text-sm text-blue-800 dark:text-blue-200">
                   Auto-tuning is enabled. The system will automatically search
                   for optimal parameters within the specified ranges.
                 </p>
               </div>
             )
+            : model.parameters.length === 0
+            ? (
+              <div className="text-center text-sm text-muted-foreground">
+                This model has no configurable parameters.
+              </div>
+            )
             : (
-              <>
-                {model.parameters.length === 0
-                  ? (
-                    <div className="text-center text-sm text-muted-foreground">
-                      This model has no configurable parameters.
-                    </div>
-                  )
-                  : (
-                    <div className="space-y-4">
-                      {/* Group parameters by common prefixes or create logical sections */}
-                      <div>
-                        {model.parameters.map((param) => (
-                          <ModelParameter
-                            key={param.id}
-                            parameter={param}
-                            value={paramValues[param.id]}
-                            onChange={handleParameterChange}
-                            disabled={isLoading || autoTuneEnabled}
-                          />
-                        ))}
-                      </div>
-
-                      <Separator />
-
-                      <div className="flex justify-between">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={handleReset}
-                          disabled={isLoading}
-                        >
-                          <Settings className="mr-2 h-4 w-4" />
-                          Reset to Defaults
-                        </Button>
-                        {onSave && (
-                          <Button type="submit" disabled={isLoading}>
-                            <Save className="mr-2 h-4 w-4" />
-                            Save Configuration
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-              </>
+              <div>
+                {model.parameters.map((param) => (
+                  <ModelParameter
+                    key={param.id}
+                    parameter={param}
+                    value={paramValues[param.id]}
+                    onChange={handleParameterChange}
+                    disabled={isLoading}
+                  />
+                ))}
+              </div>
             )}
+
+          <Separator />
+
+          <div className="flex justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleReset}
+              disabled={isLoading || autoTuneEnabled}
+            >
+              <Settings className="mr-2 h-4 w-4" />
+              Reset to Defaults
+            </Button>
+            {onSave && (
+              <Button type="submit" disabled={isLoading}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Configuration
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
     </form>

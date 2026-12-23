@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarProvider,
-} from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
+} from "@/components/ui/sidebar.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import {
   BarChart3,
   Database,
@@ -17,17 +17,17 @@ import {
   Settings,
   TrendingUp,
 } from "lucide-react";
-import DataManagement from "@/components/data-management";
-import ModelConfiguration from "@/components/model-configuration";
-import ModelTraining from "@/components/model-training-wrapper";
-import ForecastingWorkspace from "@/components/forecasting-workspace";
-import ResultsAnalysis from "@/components/results-analysis";
-import Overview from "@/components/overview";
-import SidebarControls from "@/components/sidebar-controls";
-import { ThemeToggle } from "@/components/theme-toggle";
+import DataManagement from "@/components/data-management.tsx";
+import ModelConfiguration from "@/components/model-configuration.tsx";
+import ModelTraining from "@/components/model-training-wrapper.tsx";
+import ForecastingWorkspace from "@/components/forecasting-workspace.tsx";
+import ResultsAnalysis from "@/components/results-analysis.tsx";
+import Overview, { type DashboardTab } from "@/components/overview.tsx";
+import SidebarControls from "@/components/sidebar-controls.tsx";
+import { ThemeToggle } from "@/components/theme-toggle.tsx";
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
 
   return (
     <SidebarProvider>
@@ -51,7 +51,7 @@ export default function Dashboard() {
           <header className="flex h-14 items-center border-b px-6">
             <Tabs
               value={activeTab}
-              onValueChange={setActiveTab}
+              onValueChange={(tab) => setActiveTab(tab as DashboardTab)}
               className="w-full"
             >
               <TabsList>
@@ -85,10 +85,15 @@ export default function Dashboard() {
           </header>
 
           <main className="flex-1 overflow-auto p-6">
-            {activeTab === "overview" && <Overview />}
+            {activeTab === "overview" && <Overview onNavigate={setActiveTab} />}
             {activeTab === "data" && <DataManagement />}
-            {activeTab === "models" && <ModelConfiguration />}
-            {activeTab === "training" && <ModelTraining />}
+            {/* Kept mounted so that selections and a running training survive */}
+            <div hidden={activeTab !== "models"}>
+              <ModelConfiguration />
+            </div>
+            <div hidden={activeTab !== "training"}>
+              <ModelTraining />
+            </div>
             {activeTab === "forecasting" && <ForecastingWorkspace />}
             {activeTab === "results" && <ResultsAnalysis />}
           </main>

@@ -1,16 +1,32 @@
 "use client";
 
-import React, { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Loader2, Play, Settings } from "lucide-react";
-import { ModelMetrics, TrainingConfig, TrainingStatus } from "@/types/models";
-import ModelSelector from "@/components/model-training/ModelSelector";
-import ModelConfigurationForm from "@/components/model-training/ModelConfigurationForm";
-import TrainingProgress from "@/components/model-training/TrainingProgress";
-import ModelResults from "@/components/model-training/ModelResults";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Check, Loader2, Play, Settings } from "lucide-react";
+import {
+  ModelMetrics,
+  TrainingConfig,
+  TrainingStatus,
+} from "@/types/models.ts";
+import ModelSelector from "@/components/model-training/ModelSelector.tsx";
+import ModelConfigurationForm from "@/components/model-training/ModelConfigurationForm.tsx";
+import TrainingProgress from "@/components/model-training/TrainingProgress.tsx";
+import ModelResults from "@/components/model-training/ModelResults.tsx";
+import { getModel } from "@/lib/model-registry.ts";
+import {
+  nextModel,
+  primaryAction,
+  resolveActiveModel,
+  type WorkflowTab,
+} from "@/lib/training-workflow.ts";
 // Unused in this file but kept for future implementation
-import { trainModel as _trainModel } from "@/lib/api-client";
+import { trainModel as _trainModel } from "@/lib/api-client.ts";
 
 // Define parameter value types
 type ParameterValue = string | number | boolean | null | undefined;
@@ -37,7 +53,7 @@ interface TrainingResult {
  */
 const ModelTraining: React.FC = () => {
   // State for tracking active tab
-  const [activeTab, setActiveTab] = useState<string>("selection");
+  const [activeTab, setActiveTab] = useState<WorkflowTab>("selection");
 
   // State for selected models and their configurations
   const [selectedModels, setSelectedModels] = useState<string[]>([]);
@@ -47,12 +63,20 @@ const ModelTraining: React.FC = () => {
 
   // State for training workflow
   const [activeModelId, setActiveModelId] = useState<string | null>(null);
-  const [isTraining, setIsTraining] = useState<boolean>(false);
   const [trainingStatus, setTrainingStatus] = useState<TrainingStatus>(
     "queued",
   );
   const [trainingProgress, setTrainingProgress] = useState<number>(0);
   const [trainingStep, setTrainingStep] = useState<string>("");
+  const simulationRef = useRef<ReturnType<typeof setInterval>>(undefined);
+
+  const isTraining = trainingStatus === "running";
+  const hasSelection = selectedModels.length > 0;
+  const configuredModelId = resolveActiveModel(selectedModels, activeModelId);
+  const action = primaryAction(activeTab, trainingStatus);
+
+  // Stop the simulation when the component is removed
+  useEffect(() => () => clearInterval(simulationRef.current), []);
 
   // State for auto-tuning
   const [autoTuneEnabled, setAutoTuneEnabled] = useState<boolean>(false);
@@ -98,12 +122,11 @@ const ModelTraining: React.FC = () => {
       [modelId]: configuration,
     }));
 
-    // Navigate to next model or back to selection if all configured
-    const currentIndex = selectedModels.indexOf(modelId);
-    if (currentIndex < selectedModels.length - 1) {
-      setActiveModelId(selectedModels[currentIndex + 1]);
+    // Continue with the next model, or with the training after the last one
+    const next = nextModel(selectedModels, modelId);
+    if (next) {
+      setActiveModelId(next);
     } else {
-      setActiveModelId(null);
       setActiveTab("training");
     }
   };
@@ -112,8 +135,7 @@ const ModelTraining: React.FC = () => {
    * Start the configuration workflow
    */
   const handleStartConfiguration = (): void => {
-    if (selectedModels.length > 0) {
-      setActiveModelId(selectedModels[0]);
+    if (hasSelection) {
       setActiveTab("configuration");
     }
   };
@@ -134,8 +156,10 @@ const ModelTraining: React.FC = () => {
    * Start the training process
    */
   const handleStartTraining = (): void => {
-    setIsTraining(true);
+    clearInterval(simulationRef.current);
+    setActiveTab("training");
     setTrainingStatus("running");
+    setTrainingResults(null);
     setTrainingProgress(0);
     setTrainingStep("Preparing data");
 
@@ -143,39 +167,18 @@ const ModelTraining: React.FC = () => {
     setMemoryUsage(1.5);
     setEstimatedTimeRemaining(300);
 
-    // Simulate API call to start training
-    try {
-      // In a real app, we would call the API here
-      // const response = await _trainModel(modelId, parameters, datasetId, _trainingConfig);
+    // In a real app, we would call the API here
+    // const response = await _trainModel(modelId, parameters, datasetId, _trainingConfig);
 
-      // Simulate training progress
-      const interval = setInterval(() => {
-        setTrainingProgress((prev) => {
-          if (prev >= 100) {
-            clearInterval(interval);
-            setTrainingStatus("completed");
-            return 100;
-          }
+    // Simulate training progress
+    let progress = 0;
+    simulationRef.current = setInterval(() => {
+      progress += 5;
+      setTrainingProgress(progress);
 
-          // Update simulated resources
-          setCpuUsage(Math.floor(40 + Math.random() * 40));
-          setMemoryUsage(1.5 + Math.random());
-          setEstimatedTimeRemaining(Math.max(0, 300 - (prev * 3)));
-
-          // Update training step based on progress
-          if (prev === 0) setTrainingStep("Preparing data");
-          else if (prev === 20) setTrainingStep("Initializing model");
-          else if (prev === 40) setTrainingStep("Training epoch 1/10");
-          else if (prev === 60) setTrainingStep("Training epoch 5/10");
-          else if (prev === 80) setTrainingStep("Training epoch 9/10");
-          else if (prev === 95) setTrainingStep("Finalizing model");
-
-          return prev + 5;
-        });
-      }, 500);
-
-      // Simulate results
-      setTimeout(() => {
+      if (progress >= 100) {
+        clearInterval(simulationRef.current);
+        // Simulate results
         setTrainingResults({
           bestModel: "N-BEATS",
           metrics: {
@@ -185,11 +188,22 @@ const ModelTraining: React.FC = () => {
           },
           runtime: 425, // seconds
         });
-      }, 10000);
-    } catch (error) {
-      console.error("Training error:", error);
-      setTrainingStatus("failed");
-    }
+        setTrainingStatus("completed");
+        return;
+      }
+
+      // Update simulated resources
+      setCpuUsage(Math.floor(40 + Math.random() * 40));
+      setMemoryUsage(1.5 + Math.random());
+      setEstimatedTimeRemaining(Math.max(0, 300 - progress * 3));
+
+      // Update training step based on progress
+      if (progress === 20) setTrainingStep("Initializing model");
+      else if (progress === 40) setTrainingStep("Training epoch 1/10");
+      else if (progress === 60) setTrainingStep("Training epoch 5/10");
+      else if (progress === 80) setTrainingStep("Training epoch 9/10");
+      else if (progress === 95) setTrainingStep("Finalizing model");
+    }, 500);
   };
 
   /**
@@ -236,24 +250,21 @@ const ModelTraining: React.FC = () => {
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            disabled={isTraining}
-            onClick={() => setActiveTab("configuration")}
+            disabled={isTraining || !hasSelection}
+            onClick={handleStartConfiguration}
             type="button"
           >
             <Settings className="mr-2 h-4 w-4" />
             Training Settings
           </Button>
-          {activeTab !== "results" && (
+          {action && (
             <Button
-              onClick={activeTab === "selection"
+              onClick={action === "configure"
                 ? handleStartConfiguration
-                : activeTab === "configuration"
+                : action === "start"
                 ? handleStartTraining
                 : handleViewResults}
-              disabled={(activeTab === "selection" &&
-                selectedModels.length === 0) ||
-                (activeTab === "training" && trainingStatus !== "completed") ||
-                isTraining}
+              disabled={isTraining || !hasSelection}
               type="button"
             >
               {isTraining
@@ -266,9 +277,9 @@ const ModelTraining: React.FC = () => {
                 : (
                   <>
                     <Play className="mr-2 h-4 w-4" />
-                    {activeTab === "selection"
+                    {action === "configure"
                       ? "Configure Models"
-                      : activeTab === "configuration"
+                      : action === "start"
                       ? "Start Training"
                       : "View Results"}
                   </>
@@ -278,18 +289,21 @@ const ModelTraining: React.FC = () => {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(tab) => setActiveTab(tab as WorkflowTab)}
+      >
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="selection">Model Selection</TabsTrigger>
           <TabsTrigger
             value="configuration"
-            disabled={selectedModels.length === 0}
+            disabled={!hasSelection}
           >
             Configuration
           </TabsTrigger>
           <TabsTrigger
             value="training"
-            disabled={selectedModels.length === 0}
+            disabled={!hasSelection}
           >
             Training
           </TabsTrigger>
@@ -309,29 +323,40 @@ const ModelTraining: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="configuration" className="mt-6">
-          {activeModelId
-            ? (
+          {configuredModelId && (
+            <div className="space-y-4">
+              {selectedModels.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedModels.map((modelId) => (
+                    <Button
+                      key={modelId}
+                      type="button"
+                      size="sm"
+                      variant={modelId === configuredModelId
+                        ? "default"
+                        : "outline"}
+                      onClick={() => setActiveModelId(modelId)}
+                    >
+                      {modelConfigurations[modelId] && (
+                        <Check className="mr-2 h-4 w-4" />
+                      )}
+                      {getModel(modelId)?.name ?? modelId}
+                    </Button>
+                  ))}
+                </div>
+              )}
               <ModelConfigurationForm
-                modelId={activeModelId}
+                key={configuredModelId}
+                modelId={configuredModelId}
                 onSave={handleConfigurationSave}
-                initialValues={modelConfigurations[activeModelId] || {}}
+                initialValues={modelConfigurations[configuredModelId]}
                 isLoading={isTraining}
                 autoTuneEnabled={autoTuneEnabled}
                 onAutoTuneToggle={handleAutoTuneToggle}
-                onBack={() => {
-                  setActiveModelId(null);
-                  setActiveTab("selection");
-                }}
+                onBack={() => setActiveTab("selection")}
               />
-            )
-            : (
-              <div className="text-center">
-                <p className="mb-4">Please select a model to configure.</p>
-                <Button onClick={() => setActiveTab("selection")} type="button">
-                  Go to Model Selection
-                </Button>
-              </div>
-            )}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="training" className="mt-6">
